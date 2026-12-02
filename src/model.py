@@ -5,6 +5,7 @@ from dotenv import load_dotenv
 import pandas as pd
 import mlflow
 import mlflow.sklearn
+import joblib
 from sklearn.model_selection import train_test_split
 from sklearn.pipeline import Pipeline
 import matplotlib.pyplot as plt
@@ -13,6 +14,7 @@ from sklearn.preprocessing import FunctionTransformer,OneHotEncoder, StandardSca
 from sklearn.compose import ColumnTransformer
 from sklearn.impute import SimpleImputer
 from sklearn.tree import DecisionTreeRegressor
+
 
 # %%
 # carregando o dataset 
@@ -144,6 +146,6 @@ with mlflow.start_run(run_name='Arvore_predic'):
     previsoes = pipeline_final.predict(X_test)
 
     # %%
+    joblib.dump(pipeline_final, 'modelo_preco_carros.joblib')
 
-    # mlflow.sklearn.log_model(pipeline_final, artifact_path="modelo_preco_carros")
 
