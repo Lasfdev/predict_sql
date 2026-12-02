@@ -79,18 +79,4 @@ df[features].info()
 
 categorical = ['Category','Leather interior','Engine volume','Mileage','Gear box type','Drive wheels','Doors']
 
-# %%
-# Remove 'km' (e espaços extras) e transforma a coluna em número decimal (float)
-df['Mileage'] = df['Mileage'].str.replace('km', '', regex=False).str.strip().astype(float)
-# %%
-df[['doors', 'letras']] = df['Doors'].str.split('-', n=1, expand=True)
-
-
-# %%
-df = df.drop(columns=['Doors'])
-df = df.drop(columns=['letras'])
-
-# %%
-df
-# %%
-df['Doors'].astype
+#
