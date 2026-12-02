@@ -55,7 +55,7 @@ plt.ylabel('preço')
 plt.show()
 
 # %%
-df = df.drop(columns=['ID'],errors='ignore')
+# df = df.drop(columns=['ID'],errors='ignore')
 
 # %%
 y = df['Price']
@@ -66,6 +66,7 @@ X = df[features]
 
 # %%
 # divisão 70% para treino e 30% para conunto temporário
+
 X_train,X_temp,y_train,y_temp = train_test_split(X,y, test_size=0.30, random_state=42)
 
 # %%
@@ -83,15 +84,6 @@ caminho_arquivo = Path(Path(__file__).resolve().parent.parent/"data") / 'dados_v
 df_valid.to_csv(caminho_arquivo, index=False)
 
 # %%
-dados_limpos = clear_data(df)
-
-# %%
-dados_limpos
-
-# %%
-dados_limpos
-
-# %%
 # Encerra a execução que ficou travada aberta
 mlflow.end_run()
 
@@ -106,7 +98,7 @@ with mlflow.start_run(run_name='Arvore_predic'):
         ('limpeza', etapa_limpeza),
     ])
     # %%
-    categorical_columns = ['Category','Leather interior','Engine volume','Mileage','Gear box type','Drive wheels','Doors']
+    categorical_columns = ['Category','Leather interior','Engine volume','Gear box type','Drive wheels']
     number_columns = ['Mileage','Prod. year','Cylinders','Airbags','Doors']
     # problem_columns['']
 
@@ -126,7 +118,6 @@ with mlflow.start_run(run_name='Arvore_predic'):
     # Unindo os transformadores com ColumnTransformer
     preprocessador = ColumnTransformer(
         transformers = [
-            ('clear', pipeline_limpeza, ['Doors', 'Mileage']),
             ('num', transformador_numerico, number_columns),
             ('cat', transformador_categorico, categorical_columns)
         ]
@@ -144,10 +135,15 @@ with mlflow.start_run(run_name='Arvore_predic'):
     # %%
 
     pipeline_final = Pipeline([
+        ('limpeza', etapa_limpeza),
         ('preprocessamento_1', preprocessador),
         ('modelo', modelo_arvore)
     ])
 
     pipeline_final.fit(X_train, y_train)
     previsoes = pipeline_final.predict(X_test)
+
+    # %%
+
+    # mlflow.sklearn.log_model(pipeline_final, artifact_path="modelo_preco_carros")
 
