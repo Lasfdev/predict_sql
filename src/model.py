@@ -8,6 +8,11 @@ import mlflow.sklearn
 from sklearn.model_selection import train_test_split
 from sklearn.pipeline import Pipeline
 import matplotlib.pyplot as plt
+from process_data import clear_data
+from sklearn.preprocessing import FunctionTransformer,OneHotEncoder, StandardScaler
+from sklearn.compose import ColumnTransformer
+from sklearn.impute import SimpleImputer
+from sklearn.tree import DecisionTreeRegressor
 
 # %%
 # carregando o dataset 
@@ -50,6 +55,9 @@ plt.ylabel('preço')
 plt.show()
 
 # %%
+df = df.drop(columns=['ID'],errors='ignore')
+
+# %%
 y = df['Price']
 
 # %%
@@ -75,8 +83,71 @@ caminho_arquivo = Path(Path(__file__).resolve().parent.parent/"data") / 'dados_v
 df_valid.to_csv(caminho_arquivo, index=False)
 
 # %%
-df[features].info()
+dados_limpos = clear_data(df)
 
-categorical = ['Category','Leather interior','Engine volume','Mileage','Gear box type','Drive wheels','Doors']
+# %%
+dados_limpos
 
-#
+# %%
+dados_limpos
+
+# %%
+# Encerra a execução que ficou travada aberta
+mlflow.end_run()
+
+
+# %%
+with mlflow.start_run(run_name='Arvore_predic'):
+    # limpa os dados
+    etapa_limpeza = FunctionTransformer(clear_data)
+
+    # pipeline 1º
+    pipeline_limpeza = Pipeline([
+        ('limpeza', etapa_limpeza),
+    ])
+    # %%
+    categorical_columns = ['Category','Leather interior','Engine volume','Mileage','Gear box type','Drive wheels','Doors']
+    number_columns = ['Mileage','Prod. year','Cylinders','Airbags','Doors']
+    # problem_columns['']
+
+    # %%
+    # Transformando os dados numéricos: preenche nulos com a média e padroniza
+    transformador_numerico = Pipeline(steps=[
+        ('imputer', SimpleImputer(strategy='mean')),
+        ('scaler', StandardScaler())
+    ])
+
+    # Transformando os dados categóricos: preenche nulos e aplica One-Hot Encoding
+    transformador_categorico = Pipeline(steps=[
+        ('imputer', SimpleImputer(strategy='most_frequent')),
+        ('onehot', OneHotEncoder(handle_unknown='ignore'))
+    ])
+
+    # Unindo os transformadores com ColumnTransformer
+    preprocessador = ColumnTransformer(
+        transformers = [
+            ('clear', pipeline_limpeza, ['Doors', 'Mileage']),
+            ('num', transformador_numerico, number_columns),
+            ('cat', transformador_categorico, categorical_columns)
+        ]
+    )
+
+    # %%
+    modelo_arvore = DecisionTreeRegressor(
+        criterion='squared_error', # Mede o erro quadrático (padrão para preços)
+        max_depth=6,               # Profundidade máxima da árvore (evita decorar os dados)
+        min_samples_split=10,      # Mínimo de exemplos para dividir um nó
+        min_samples_leaf=5,        # Mínimo de exemplos que uma ponta final (folha) deve ter
+        random_state=42            # Garante que o resultado seja sempre o mesmo
+    )
+
+    # %%
+
+    pipeline_final = Pipeline([
+        ('preprocessamento_1', preprocessador),
+        ('modelo', modelo_arvore)
+    ])
+
+    pipeline_final.fit(X_train, y_train)
+    previsoes = pipeline_final.predict(X_test)
+
