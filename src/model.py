@@ -31,33 +31,6 @@ df.head()
 # %%
 # definindo o experimento 
 mlflow.set_experiment("predic_price_car")
-mlflow.sklearn.autolog()
-
-
-# %%
-df.isna().sum()
-
-# %%
-import seaborn as sns 
-
-# %%
-# cria o scatter plot (grafico de dispersão)
-plt.figure(figsize=(8,5))
-sns.regplot(
-    data=df,
-    x='Airbags',
-    y='Price',
-    scatter_kws={'alpha': 0.5}, # deixa os pontinhos transparente
-    line_kws={'color': 'red'}  # destaca a linha de tendência
-)
-
-plt.title('Influência da Variável no preço')
-plt.xlabel('manfacturer')
-plt.ylabel('preço')
-plt.show()
-
-# %%
-# df = df.drop(columns=['ID'],errors='ignore')
 
 # %%
 y = df['Price']
@@ -80,10 +53,10 @@ X_val,X_test,y_val,y_test = train_test_split(X_temp,y_temp, test_size=0.50, rand
 df_valid = pd.concat([X_val, y_val], axis=1)
 
 # caminho
-caminho_arquivo = Path(Path(__file__).resolve().parent.parent/"data") / 'dados_validacao.csv'
+path_file = Path(Path(__file__).resolve().parent.parent/"data") / 'dados_validacao.csv'
 
 # Salva em um arquivo CSV
-df_valid.to_csv(caminho_arquivo, index=False)
+df_valid.to_csv(path_file, index=False)
 
 # %%
 # Encerra a execução que ficou travada aberta
