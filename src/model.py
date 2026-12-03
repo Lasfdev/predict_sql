@@ -4,7 +4,6 @@ from pathlib import Path
 from dotenv import load_dotenv
 import pandas as pd
 import mlflow
-import mlflow.sklearn
 import joblib
 from sklearn.model_selection import train_test_split
 from sklearn.pipeline import Pipeline
@@ -58,10 +57,6 @@ path_file = Path(Path(__file__).resolve().parent.parent/"data") / 'dados_validac
 # Salva em um arquivo CSV
 df_valid.to_csv(path_file, index=False)
 
-# %%
-# Encerra a execução que ficou travada aberta
-mlflow.end_run()
-
 
 # %%
 with mlflow.start_run(run_name='Arvore_predic'):
@@ -101,9 +96,9 @@ with mlflow.start_run(run_name='Arvore_predic'):
     # %%
     modelo_arvore = DecisionTreeRegressor(
         criterion='squared_error', # Mede o erro quadrático (padrão para preços)
-        max_depth=6,               # Profundidade máxima da árvore (evita decorar os dados)
+        max_depth=10,               # Profundidade máxima da árvore (evita decorar os dados)
         min_samples_split=10,      # Mínimo de exemplos para dividir um nó
-        min_samples_leaf=5,        # Mínimo de exemplos que uma ponta final (folha) deve ter
+        min_samples_leaf=3,        # Mínimo de exemplos que uma ponta final (folha) deve ter
         random_state=42            # Garante que o resultado seja sempre o mesmo
     )
 
@@ -119,6 +114,4 @@ with mlflow.start_run(run_name='Arvore_predic'):
     previsoes = pipeline_final.predict(X_test)
 
     # %%
-    joblib.dump(pipeline_final, 'modelo_preco_carros.joblib')
-
-
+    joblib.dump(pipeline_final, 'model_price_car.joblib')
