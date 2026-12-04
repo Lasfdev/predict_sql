@@ -12,28 +12,49 @@ load_dotenv(dotenv_path=env_path)
 path = os.getenv("PATH_DATASET_VALID")
 
 # %%
-modelo_carregado = joblib.load('modelo_preco_carros.joblib')
+model_loaded= joblib.load('model_price_car.joblib')
 
-novos_dados = pd.read_csv(path)
-
-# %%
-price = novos_dados['Price']
-novos_dados = novos_dados.drop(columns=['Price'],errors='ignore')
-
+new_data = pd.read_csv(path)
 
 # %%
-previsoes = modelo_carregado.predict(novos_dados)
+price = new_data['Price']
+new_data = new_data.drop(columns=['Price'],errors='ignore')
 
-print(previsoes)
+
+# %%
+predict = model_loaded.predict(new_data)
+
+print(predict)
 
 
 # %%
 price_format = []
 
 # Se 'previsoes' for o array que saiu do model.predict()
-for valor in previsoes: # Mostra os 10 primeiros
-    print(f"R$ {valor:,.2f}".replace(",", "X").replace(".", ",").replace("X", "."))
+for valor in predict: # Mostra os 10 primeiros
+    format_price = f"R$ {valor:,.2f}".replace(",", "X").replace(".", ",").replace("X", ".")
+    price_format.append(format_price)
+
 
 
 # %%
 price
+# %%
+price_format
+
+# %%
+# cria o dataset com as colunas de predições e labels de preços 
+predict_price = pd.DataFrame({
+    'price': price,
+    'predict': price_format
+}).reset_index(drop=True)
+
+# %%
+predict_price
+# %%
+# caminho
+path_file = Path(Path(__file__).resolve().parent.parent/"data") / 'data_predic.csv'
+
+# Salva em um arquivo CSV
+predict_price.to_csv(path_file, index=False)
+

@@ -1,64 +1,44 @@
-# %%
 import os
-from pathlib import Path
-from dotenv import load_dotenv
-import pandas as pd
 import mlflow
 import joblib
+import pandas as pd
+from pathlib import Path
+from dotenv import load_dotenv
 from sklearn.model_selection import train_test_split
 from sklearn.pipeline import Pipeline
-import matplotlib.pyplot as plt
 from process_data import clear_data
 from sklearn.preprocessing import FunctionTransformer,OneHotEncoder, StandardScaler
 from sklearn.compose import ColumnTransformer
 from sklearn.impute import SimpleImputer
 from sklearn.tree import DecisionTreeRegressor
 
-
-# %%
-# carregando o dataset 
+# pegando o caminho do dataset no arquivo env
 load_dotenv(dotenv_path=".env")
-
-# %%
 path = os.getenv("PATH_DATASET")
 
-# %%
+# Importando o dataset 
 df = pd.read_csv(path,sep=',')
-df.head()
 
-
-# %%
 # definindo o experimento 
 mlflow.set_experiment("predic_price_car")
 
-# %%
+# Separando as features e a variavel label
 y = df['Price']
-
-# %%
 features = ['Prod. year','Category','Leather interior','Engine volume','Mileage','Cylinders','Gear box type','Drive wheels','Doors','Airbags']
 X = df[features]
 
-# %%
 # divisão 70% para treino e 30% para conunto temporário
-
 X_train,X_temp,y_train,y_temp = train_test_split(X,y, test_size=0.30, random_state=42)
 
-# %%
 # dividindo o conjunto temporário em 15% test e 15% validação
 X_val,X_test,y_val,y_test = train_test_split(X_temp,y_temp, test_size=0.50, random_state=42)
 
-# %%
-# Salvando o dataset valid 
+# Criando um dataset com os dados Valid e salvando
 df_valid = pd.concat([X_val, y_val], axis=1)
-
-# caminho
 path_file = Path(Path(__file__).resolve().parent.parent/"data") / 'dados_validacao.csv'
-
-# Salva em um arquivo CSV
 df_valid.to_csv(path_file, index=False)
 
-
-# %%
+# rodando o modelo com o pipeline de dados
 with mlflow.start_run(run_name='Arvore_predic'):
     # limpa os dados
     etapa_limpeza = FunctionTransformer(clear_data)
@@ -67,12 +47,10 @@ with mlflow.start_run(run_name='Arvore_predic'):
     pipeline_limpeza = Pipeline([
         ('limpeza', etapa_limpeza),
     ])
-    # %%
+
     categorical_columns = ['Category','Leather interior','Engine volume','Gear box type','Drive wheels']
     number_columns = ['Mileage','Prod. year','Cylinders','Airbags','Doors']
-    # problem_columns['']
 
-    # %%
     # Transformando os dados numéricos: preenche nulos com a média e padroniza
     transformador_numerico = Pipeline(steps=[
         ('imputer', SimpleImputer(strategy='mean')),
@@ -93,16 +71,13 @@ with mlflow.start_run(run_name='Arvore_predic'):
         ]
     )
 
-    # %%
     modelo_arvore = DecisionTreeRegressor(
         criterion='squared_error', # Mede o erro quadrático (padrão para preços)
-        max_depth=10,               # Profundidade máxima da árvore (evita decorar os dados)
+        max_depth=10,              # Profundidade máxima da árvore (evita decorar os dados)
         min_samples_split=10,      # Mínimo de exemplos para dividir um nó
         min_samples_leaf=3,        # Mínimo de exemplos que uma ponta final (folha) deve ter
         random_state=42            # Garante que o resultado seja sempre o mesmo
     )
-
-    # %%
 
     pipeline_final = Pipeline([
         ('limpeza', etapa_limpeza),
@@ -113,5 +88,5 @@ with mlflow.start_run(run_name='Arvore_predic'):
     pipeline_final.fit(X_train, y_train)
     previsoes = pipeline_final.predict(X_test)
 
-    # %%
+    # salva o modelo
     joblib.dump(pipeline_final, 'model_price_car.joblib')

@@ -1,4 +1,3 @@
-import pandas as pd
 
 def clear_data(df):
     df = df.copy() # copiando o dataset para não mexer no original
